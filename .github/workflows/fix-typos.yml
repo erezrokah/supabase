@@ -39,3 +39,4 @@ jobs:
         with:
           token: ${{ github.token }}
           base: typo-guard-test
+          delete-branch: true
