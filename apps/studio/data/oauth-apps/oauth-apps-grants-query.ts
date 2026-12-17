@@ -40,7 +40,7 @@ export const useOAuthGrantsQuery = <TData = OAuthGrantsData>(
     getNextPageParam: (lastPage) =>
       lastPage.links.next
         ? // The URL second paramater does not matter as we only want to extract the search params
-          new URL(lastPage.links.next, 'http://127.0.0.1').searchParams.get('page[after]')
+          new URL(lastPage.links.next, 'http://localhost:3000').searchParams.get('page[after]')
         : null,
     ...options,
   })
