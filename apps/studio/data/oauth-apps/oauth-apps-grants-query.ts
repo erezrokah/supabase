@@ -1,5 +1,12 @@
 // line shift
 import { InfiniteData, useInfiniteQuery } from '@tanstack/react-query'
+    initialPageParam: cursor,
+    getNextPageParam: (lastPage) =>
+      lastPage.links.next
+          ? // The URL second paramater does not matter as we only want to extract the search params
+          new URL(lastPage.links.next, 'http://localhost:3000').searchParams.get('page[after]')
+        : null,
+    ...options,
 
 import { get, handleError } from '../fetchers'
 import { oauthAppsKeys } from './keys'
@@ -36,11 +43,4 @@ export const useOAuthGrantsQuery = <TData = OAuthGrantsData>(
   useInfiniteQuery({
     queryKey: oauthAppsKeys.grants(cursor),
     queryFn: ({ pageParam }) => getOAuthGrants({ cursor: pageParam }),
-    initialPageParam: cursor,
-    getNextPageParam: (lastPage) =>
-      lastPage.links.next
-          ? // The URL second paramater does not matter as we only want to extract the search params
-          new URL(lastPage.links.next, 'http://localhost:3000').searchParams.get('page[after]')
-        : null,
-    ...options,
   })
