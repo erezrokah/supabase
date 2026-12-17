@@ -3,7 +3,7 @@ import { InfiniteData, useInfiniteQuery } from '@tanstack/react-query'
     initialPageParam: cursor,
     getNextPageParam: (lastPage) =>
       lastPage.links.next
-          ? // The URL second paramater does not matter as we only want to extract the search params
+          ? // The URL second parameter does not matter as we only want to extract the search params
           new URL(lastPage.links.next, 'http://localhost:3000').searchParams.get('page[after]')
         : null,
     ...options,
