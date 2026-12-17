@@ -1,0 +1,34 @@
+name: Paths test (proposed)
+on:
+  push:
+    branches: [concurrency-paths-test]
+    paths:
+      - 'apps/studio/**'
+      - '.github/workflows/proposed.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+          fetch-depth: 50
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          # Test branch is not the default branch; base=ref makes the filter diff against github.event.before, as on master.
+          base: ${{ github.ref }}
+          filters: |
+            studio:
+              - 'apps/studio/**'
+      - name: Simulate E2E
+        if: steps.filter.outputs.studio == 'true'
+        run: sleep 120
