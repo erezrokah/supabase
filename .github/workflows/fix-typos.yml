@@ -24,10 +24,14 @@ jobs:
 
       - name: Skip if the open autofix PR already has this fix
         id: unchanged
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           new=$(git diff | git patch-id --stable | cut -d' ' -f1)
           old=""
-          if git fetch --quiet --depth=2 origin create-pull-request/patch; then
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:create-pull-request/patch&state=open" --jq length) || open=0
+          echo "open=$open"
+          if [ "$open" -gt 0 ] && git fetch --quiet --depth=2 origin create-pull-request/patch; then
             old=$(git diff FETCH_HEAD~1 FETCH_HEAD | git patch-id --stable | cut -d' ' -f1)
           fi
           echo "new=$new old=$old"
