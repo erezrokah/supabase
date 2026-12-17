@@ -27,24 +27,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          new=$(git diff | git patch-id --verbatim | cut -d' ' -f1)
-          old=""
-          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:create-pull-request/patch&state=open" --jq '.[0].number // empty') || pr=""
-          echo "pr=$pr"
-          if [ -n "$pr" ] && git fetch --quiet --depth=2 origin create-pull-request/patch; then
-            old=$(git diff FETCH_HEAD~1 FETCH_HEAD | git patch-id --verbatim | cut -d' ' -f1)
-          fi
-          echo "new=$new old=$old"
-          git status --short
-          if [ -n "$new" ] && [ "$new" = "$old" ]; then
-            for _ in 1 2 3 4 5 6; do
-              mergeable=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq .mergeable) || mergeable=""
-              echo "mergeable=$mergeable"
-              if [ "$mergeable" = "true" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; break; fi
-              if [ "$mergeable" = "false" ]; then break; fi
-              sleep 5
-            done
-          fi
+          fixed=$(GIT_INDEX_FILE="$RUNNER_TEMP/fix-index" sh -c 'git read-tree HEAD && git add -A && git write-tree')
+          [ "$fixed" != "$(git rev-parse 'HEAD^{tree}')" ] || exit 0
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:create-pull-request/patch&base=typo-guard-test&state=open" --jq '.[0].number // empty') || pr=""
+          [ -n "$pr" ] || exit 0
+          git fetch --quiet --depth=2 origin create-pull-request/patch || exit 0
+          rebased=$(git merge-tree --write-tree --merge-base=FETCH_HEAD~1 HEAD FETCH_HEAD) || exit 0
+          echo "pr=$pr fixed=$fixed rebased=$rebased"
+          if [ "$rebased" = "$fixed" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
 
       - uses: peter-evans/create-pull-request@c5a7806660adbe173f04e3e038b0ccdcd758773c # v6.1.0
         if: steps.unchanged.outputs.skip != 'true'
