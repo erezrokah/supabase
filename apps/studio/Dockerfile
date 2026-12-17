@@ -65,7 +65,8 @@ RUN mkdir -p /srv/apps/studio && \
   printf "process.loadEnvFile(new URL('.env', import.meta.url))\nawait import('./.output/server/index.mjs')\n" > /srv/apps/studio/server.js
 
 # Copy only compiled code and dependencies
-FROM base AS production
+FROM node:26-slim AS production
+WORKDIR /app
 COPY --from=build /srv ./
 # The server reads PORT (the `start` script defaults it to 8082); pin it to
 # the port the healthcheck and compose files expect.
